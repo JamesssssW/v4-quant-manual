@@ -96,8 +96,11 @@
         <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-[var(--foreground)]">
           V4 機構量化旗艦主圖：系統說明書與實戰手冊
         </h1>
+        <p class="text-xs sm:text-sm text-[var(--muted-foreground)] max-w-3xl leading-relaxed">
+          融合 <strong>歐奈爾／Minervini VCP 與口袋支點</strong>、<strong>CMF20 訂單流＋Rolling VWAP20</strong>、<strong>威科夫量價吸收／放量滯漲</strong>、<strong>五維度 100 分制正交多因子</strong>、<strong>CTA 波動率目標算倉</strong>，以及 <strong>López de Prado 三重屏障（時間止損＋三階動態鎖利棘輪）</strong>。
+        </p>
       </div>
-      <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-[var(--muted-foreground)] font-mono-num">
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-[var(--muted-foreground)] font-mono-num shrink-0">
         <span>適用週期：日線 / 週線</span>
         <span>面板參數：11 項</span>
         <button id="theme-toggle" class="px-2.5 py-1 border border-[var(--border)] rounded-sm bg-[var(--card)] text-[var(--foreground)] cursor-pointer hover:opacity-85">
@@ -117,8 +120,11 @@
       <button class="tab-btn py-2.5 text-sm text-[var(--muted-foreground)] cursor-pointer" data-tab="scoring">
         03 100分多因子與算倉
       </button>
+      <button class="tab-btn py-2.5 text-sm text-[var(--muted-foreground)] cursor-pointer" data-tab="engines">
+        04 6大機構量化引擎
+      </button>
       <button class="tab-btn py-2.5 text-sm text-[var(--muted-foreground)] cursor-pointer" data-tab="reference">
-        04 圖例、參數與實戰 SOP
+        05 圖例、參數與實戰 SOP
       </button>
     </nav>
 
@@ -193,6 +199,30 @@
           <div class="font-semibold text-[var(--foreground)]">交易台即時動作建議</div>
           <div id="note-action" class="text-[var(--muted-foreground)] leading-relaxed">
             實盤只需每日收盤前 15 分鐘掃描頂欄：先看「評分」與「資金CMF」，再按「建議倉位」落單並將條件單掛於紫紅「止損」線。
+          </div>
+        </div>
+      </div>
+
+      <!-- 實戰 3 秒睇盤口訣 -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-sm p-4 space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--card-border)] pb-2">
+          <div class="text-xs font-bold tracking-wide text-[var(--foreground)]">實戰 3 秒睇盤口訣（淨用一個主圖就夠）</div>
+          <button class="tab-jump text-xs font-mono-num underline text-[var(--muted-foreground)] hover:opacity-80 cursor-pointer" data-jump-tab="engines">
+            閱讀 6 大量化引擎完整原理 &rarr;
+          </button>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs leading-relaxed">
+          <div class="space-y-1">
+            <div class="font-mono-num font-bold text-[var(--foreground)]">01 / 掃頂欄左邊</div>
+            <p class="text-[var(--muted-foreground)]">先睇 <strong>評分</strong>（<code>&ge; 65</code> 優質、<code>&ge; 78</code> 頂級 S 級）同 <strong>資金CMF</strong>（正數＝機構吸籌，負數＝派發）。</p>
+          </div>
+          <div class="md:border-l md:border-[var(--card-border)] md:pl-3 space-y-1">
+            <div class="font-mono-num font-bold text-[var(--foreground)]">02 / 跟訊號落單</div>
+            <p class="text-[var(--muted-foreground)]">尾盤確認 <strong>★S買 / ★S回</strong>（重點做）或 <strong>▲買 / ★回</strong>，直接按頂欄 <strong>建議倉位</strong> 落單，條件止損單掛喺頂欄 <strong>止損</strong> 價位。</p>
+          </div>
+          <div class="md:border-l md:border-[var(--card-border)] md:pl-3 space-y-1">
+            <div class="font-mono-num font-bold text-[var(--foreground)]">03 / 跟紫紅線推止損</div>
+            <p class="text-[var(--muted-foreground)]">持倉後每晚睇住紫紅色 <strong>多頭止損</strong> 隨住過 <code>1.5R / 2R / 3R</code> 自動跳升保本鎖利，同步上移你張條件止損單即可。</p>
           </div>
         </div>
       </div>
@@ -478,7 +508,222 @@
     </section>
 
     <!-- ========================================================= -->
-    <!-- TAB 4: 04 圖例、參數與實戰 SOP -->
+    <!-- TAB 4: 04 6大機構量化引擎 -->
+    <!-- ========================================================= -->
+    <section id="tab-engines" class="tab-panel hidden space-y-4">
+      <!-- 總覽橫幅 -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-sm p-4 space-y-2.5">
+        <div class="flex flex-wrap items-baseline justify-between gap-2 border-b border-[var(--card-border)] pb-2">
+          <h2 class="text-base font-bold">V4 機構級量化架構：6 大正交引擎詳解</h2>
+          <span class="text-xs font-mono-num text-[var(--muted-foreground)]">ZERO SUB-PANES · ZERO REPAINT SIGNALS</span>
+        </div>
+        <p class="text-xs sm:text-sm text-[var(--muted-foreground)] leading-relaxed">
+          V4 唔再係傳統單一「均線交叉＋RSI」，而係把六套互補、低相關嘅機構級交易理論直接整合入單一富途主圖：<strong>歐奈爾／Minervini VCP 與口袋支點（Pocket Pivot）</strong>、<strong>蔡金訂單流與機構月度成本（CMF20 + Rolling VWAP20）</strong>、<strong>威科夫量價吸收／放量滯漲（Wyckoff Churning）</strong>、<strong>五維度 100 分制正交多因子模型</strong>、<strong>CTA 波動率目標倉位引擎（Volatility Targeting）</strong>，以及 <strong>López de Prado 三重屏障（時間止損＋三階動態鎖利棘輪）</strong>。
+        </p>
+      </div>
+
+      <!-- 6 大引擎規格卡（2 欄交易台手冊風格） -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+
+        <!-- 引擎 01 -->
+        <article class="bg-[var(--card)] border border-[var(--border)] rounded-sm p-4 space-y-2.5">
+          <div class="flex items-start justify-between gap-2 border-b border-[var(--card-border)] pb-2">
+            <div>
+              <div class="text-xs font-mono-num text-[var(--muted-foreground)]">ENGINE 01 / MICROSTRUCTURE &amp; ORDER FLOW</div>
+              <h3 class="text-sm font-bold mt-0.5">微結構訂單流與口袋支點</h3>
+            </div>
+            <span class="text-xs font-mono-num px-2 py-0.5 border border-[var(--border)] rounded-sm shrink-0">金框 / 桃紅框</span>
+          </div>
+          <ul class="space-y-2 text-xs sm:text-sm text-[var(--muted-foreground)] leading-relaxed">
+            <li>
+              <strong class="text-[var(--foreground)]">口袋支點（<code>POCKET_PIV</code>）</strong>：機構演算法用 TWAP/VWAP 悄悄建倉時，陽燭成交量會大於<strong>過去 10 個交易日最大陰跌量</strong>。系統將佢納入回踩承接、VCP 點火金框及底部試倉，比死等爆量金叉早一步捕捉機構買盤。
+            </li>
+            <li>
+              <strong class="text-[var(--foreground)]">機構月度成本（<code>VWAP20</code>）與蔡金訂單流（<code>資金CMF</code>）</strong>：內置 20 日滾動成交量加權均價同 <code>-100</code> 至 <code>+100</code> 資金流，直接擺上頂欄 HUD（徹底取代副圖），並自動攔截 <code>CMF &lt; -8</code> 嘅「機構派發型假回踩」。
+            </li>
+            <li>
+              <strong class="text-[var(--foreground)]">威科夫放量滯漲（<code>WYCK_CHURN</code>）</strong>：除咗高位長上影反殺，新增「Effort Without Result（高位爆量但收盤寸步難行）」偵測並標上<strong>桃紅空心框</strong>，專門識破高位大資金暗中換手派發。
+            </li>
+          </ul>
+        </article>
+
+        <!-- 引擎 02 -->
+        <article class="bg-[var(--card)] border border-[var(--border)] rounded-sm p-4 space-y-2.5">
+          <div class="flex items-start justify-between gap-2 border-b border-[var(--card-border)] pb-2">
+            <div>
+              <div class="text-xs font-mono-num text-[var(--muted-foreground)]">ENGINE 02 / VOLATILITY CONTRACTION</div>
+              <h3 class="text-sm font-bold mt-0.5">Minervini VCP 波幅壓縮與跳空起爆豁免</h3>
+            </div>
+            <span class="text-xs font-mono-num px-2 py-0.5 border border-[var(--border)] rounded-sm shrink-0">GAP_ALLOW</span>
+          </div>
+          <p class="text-xs sm:text-sm text-[var(--muted-foreground)] leading-relaxed">
+            傳統固定 ATR 乖離上限最大盲點係<strong>會誤殺大牛股蓄力後嘅首日跳空突破缺口（Breakaway Gap）</strong>。新引擎自動偵測過去 6 根 K 線有冇出現 VCP 極致收斂（布林帶收縮入凱爾特納通道，或短期波幅壓縮至 40 日低位）：
+          </p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs pt-1">
+            <div class="p-2.5 border border-[var(--card-border)] rounded-sm">
+              <div class="font-semibold text-[var(--foreground)]">批出跳空豁免</div>
+              <p class="text-[var(--muted-foreground)] mt-0.5">屬「<strong>VCP 壓縮 ＋ 機構金框點火 ＋ 正向 CMF 流入</strong>」，系統自動放寬乖離上限至 <code>2.2 ATR(21EMA)</code> / <code>3.6 ATR(50EMA)</code> 及 <code>RSI &lt; 74</code>，唔會錯過大牛股首日缺口。</p>
+            </div>
+            <div class="p-2.5 border border-[var(--card-border)] rounded-sm">
+              <div class="font-semibold text-[var(--foreground)]">嚴格封殺追高</div>
+              <p class="text-[var(--muted-foreground)] mt-0.5">若屬<strong>無蓄力基礎</strong>嘅連續追高過熱，照樣執行標準乖離與 RSI 超買封鎖，杜絕高位接盤。</p>
+            </div>
+          </div>
+        </article>
+
+        <!-- 引擎 03 -->
+        <article class="bg-[var(--card)] border border-[var(--border)] rounded-sm p-4 space-y-2.5">
+          <div class="flex items-start justify-between gap-2 border-b border-[var(--card-border)] pb-2">
+            <div>
+              <div class="text-xs font-mono-num text-[var(--muted-foreground)]">ENGINE 03 / ORTHOGONAL ALPHA SCORE</div>
+              <h3 class="text-sm font-bold mt-0.5">五維度 100 分制正交多因子模型</h3>
+            </div>
+            <button class="tab-jump text-xs font-mono-num underline text-[var(--muted-foreground)] hover:opacity-80 cursor-pointer shrink-0" data-jump-tab="scoring">
+              互動打分 &rarr;
+            </button>
+          </div>
+          <div class="space-y-1.5 text-xs text-[var(--muted-foreground)]">
+            <div class="flex justify-between gap-3 border-b border-[var(--card-border)] pb-1">
+              <span><strong class="text-[var(--foreground)]">1. 趨勢與 Weinstein 第二階段結構</strong>：均線排列、200 日年線體制、企穩 VWAP20</span>
+              <span class="font-mono-num shrink-0 text-[var(--foreground)]">25 分</span>
+            </div>
+            <div class="flex justify-between gap-3 border-b border-[var(--card-border)] pb-1">
+              <span><strong class="text-[var(--foreground)]">2. 路徑效率與趨勢純度</strong>：Kaufman <code>ER(10)</code> 信噪比 ＋ Wilder <code>ADX(14)</code> 多頭動能</span>
+              <span class="font-mono-num shrink-0 text-[var(--foreground)]">20 分</span>
+            </div>
+            <div class="flex justify-between gap-3 border-b border-[var(--card-border)] pb-1">
+              <span><strong class="text-[var(--foreground)]">3. 機構訂單流微結構</strong>：<code>CMF20</code> 吸籌強度、口袋支點／點火金框、尾盤 <code>CLV</code></span>
+              <span class="font-mono-num shrink-0 text-[var(--foreground)]">25 分</span>
+            </div>
+            <div class="flex justify-between gap-3 border-b border-[var(--card-border)] pb-1">
+              <span><strong class="text-[var(--foreground)]">4. VCP 波幅蓄力優勢</strong>：近期波幅壓縮儲能，或緊貼核心均線</span>
+              <span class="font-mono-num shrink-0 text-[var(--foreground)]">15 分</span>
+            </div>
+            <div class="flex justify-between gap-3 pb-1">
+              <span><strong class="text-[var(--foreground)]">5. 動能甜點區與上方空間</strong>：RSI 強勢未透支、創 20 日新高或遠離年線阻力</span>
+              <span class="font-mono-num shrink-0 text-[var(--foreground)]">15 分</span>
+            </div>
+          </div>
+          <div class="text-xs text-[var(--muted-foreground)] pt-1 border-t border-[var(--card-border)]">
+            <strong>自動分級</strong>：低於 <code>48 / 56</code> 分（視乎 <code>BUYMODE</code>）嘅橫行雜訊直接過濾；<strong><code>&ge; 78 分</code> 頂級共振</strong>直接喺圖上升級成金色 <strong>★S買 / ★S回</strong>。
+          </div>
+        </article>
+
+        <!-- 引擎 04 -->
+        <article class="bg-[var(--card)] border border-[var(--border)] rounded-sm p-4 space-y-2.5">
+          <div class="flex items-start justify-between gap-2 border-b border-[var(--card-border)] pb-2">
+            <div>
+              <div class="text-xs font-mono-num text-[var(--muted-foreground)]">ENGINE 04 / VOLATILITY TARGETING</div>
+              <h3 class="text-sm font-bold mt-0.5">CTA 波動率目標與信念加權算倉引擎</h3>
+            </div>
+            <span class="text-xs font-mono-num px-2 py-0.5 border border-[var(--border)] rounded-sm shrink-0">建議倉位</span>
+          </div>
+          <p class="text-xs sm:text-sm text-[var(--muted-foreground)] leading-relaxed">
+            唔使再自己撳機計股數——頂欄 <strong>建議倉位</strong>（數值代表總資金百分比 <code>%</code>）直接按機構 <strong>Volatility-Targeting + Conviction Scaling</strong> 公式換算：
+          </p>
+          <div class="p-3 border border-[var(--border)] rounded-sm bg-[var(--background)] font-mono-num text-xs sm:text-sm text-center text-[var(--foreground)]">
+            建議倉位% = min( (風險預算% &times; 基準價) &divide; 每股止損距離 1R , 30% )
+          </div>
+          <div class="grid grid-cols-3 gap-2 text-xs text-center font-mono-num">
+            <div class="p-2 border border-[var(--card-border)] rounded-sm">
+              <div class="text-[var(--muted-foreground)] font-sans">△試 左側試倉</div>
+              <div class="font-bold mt-0.5 text-[var(--foreground)]">0.50% / 上限 15%</div>
+            </div>
+            <div class="p-2 border border-[var(--card-border)] rounded-sm">
+              <div class="text-[var(--muted-foreground)] font-sans">標準買點</div>
+              <div class="font-bold mt-0.5 text-[var(--foreground)]">0.75% – 1.00%</div>
+            </div>
+            <div class="p-2 border border-[var(--card-border)] rounded-sm">
+              <div class="text-[var(--muted-foreground)] font-sans">★S級 (&ge;78分)</div>
+              <div class="font-bold mt-0.5" style="color:#D49B1A">1.25% / 上限 30%</div>
+            </div>
+          </div>
+          <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+            高波動股自動壓細倉位、低波動緊湊 VCP 自動放大倉位，令每一筆交易嘅<strong>最大回撤風險完全標準化</strong>。
+          </p>
+        </article>
+
+        <!-- 引擎 05 -->
+        <article class="bg-[var(--card)] border border-[var(--border)] rounded-sm p-4 space-y-2.5 lg:col-span-2">
+          <div class="flex items-start justify-between gap-2 border-b border-[var(--card-border)] pb-2">
+            <div>
+              <div class="text-xs font-mono-num text-[var(--muted-foreground)]">ENGINE 05 / TRIPLE-BARRIER &amp; RATCHET STATE MACHINE</div>
+              <h3 class="text-sm font-bold mt-0.5">兩段級聯「三重屏障＋三階動態鎖利棘輪」止損引擎（<code>LIVE_STOP</code>）</h3>
+            </div>
+            <button class="tab-jump text-xs font-mono-num underline text-[var(--muted-foreground)] hover:opacity-80 cursor-pointer shrink-0" data-jump-tab="ratchet">
+              互動模擬 &rarr;
+            </button>
+          </div>
+          <p class="text-xs sm:text-sm text-[var(--muted-foreground)] leading-relaxed">
+            徹底解決以往「賺過 2.5R 又跌返去打原位寬止損」以及「灰線進場冇紫紅止損線」兩個痛點，而且所有計算結果直接反映喺圖上條紫紅色 <strong>多頭止損</strong> 虛線上面（所見即所得）：
+          </p>
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 text-xs leading-relaxed">
+            <div class="p-3 border border-[var(--card-border)] rounded-sm space-y-1">
+              <div class="font-mono-num font-bold text-[var(--foreground)]">A. 開倉首日保護</div>
+              <p class="text-[var(--muted-foreground)]">無論當時係咪灰線期，一旦持倉（<code>INPOS = 1</code>）即刻畫出紫紅止損線，鎖死 <code>-1R</code> 底線；<strong>雙錨 ATR 追蹤</strong>（14日＋28日）防止橫盤第 15 日止損斷崖下掉。</p>
+            </div>
+            <div class="p-3 border border-[var(--card-border)] rounded-sm space-y-1">
+              <div class="font-mono-num font-bold text-[var(--foreground)]">B. 時間屏障 (Time Barrier)</div>
+              <p class="text-[var(--muted-foreground)]">López de Prado 方法論：買入滿 <strong>15 根 K 線</strong>仍未觸及過 <code>+1R</code>（殭屍假突破），自動將止損底線收緊至近 5 日低點（最多只蝕 <code>-0.35R</code>），即時斬走死錢。</p>
+            </div>
+            <div class="p-3 border border-[var(--card-border)] rounded-sm space-y-1">
+              <div class="font-mono-num font-bold text-[var(--foreground)]">C. 三階鎖利棘輪（只升不跌）</div>
+              <p class="text-[var(--muted-foreground)]">觸及 <code>+1.5R</code> → 保本 <code>+0.05R</code>；觸及 <code>2R</code>（或 <code>&gt;1.5R</code> 遇 <strong>◆頂／桃紅框</strong>）→ 鎖定 <code>+0.9R</code> 並收緊至 <code>1.95 ATR</code>；觸及 <code>3R</code> → 鎖定 <code>+1.8R</code> 並收緊至 <code>1.45 ATR</code>。</p>
+            </div>
+            <div class="p-3 border border-[var(--card-border)] rounded-sm space-y-1">
+              <div class="font-mono-num font-bold text-[var(--foreground)]">D. 兩段級聯無幻影狀態機</div>
+              <p class="text-[var(--muted-foreground)]">用嚴格首發邊緣鎖定（<code>PREV_RAT = 0</code>），就算同一個大波段內棘輪止盈離場後再出 <strong>★回</strong> 二次上車，新單嘅 <strong>開倉、1R、2R/3R</strong> 亦 100% 獨立重算、絕不脫鉤。</p>
+            </div>
+          </div>
+        </article>
+
+        <!-- 引擎 06 -->
+        <article class="bg-[var(--card)] border border-[var(--border)] rounded-sm p-4 space-y-2.5 lg:col-span-2">
+          <div class="flex items-start justify-between gap-2 border-b border-[var(--card-border)] pb-2">
+            <div>
+              <div class="text-xs font-mono-num text-[var(--muted-foreground)]">ENGINE 06 / FLOW-CONFIRMED DIVERGENCE</div>
+              <h3 class="text-sm font-bold mt-0.5">訂單流確認背馳 ＋ 100% 原生防交錯背馳虛線</h3>
+            </div>
+            <span class="text-xs font-mono-num px-2 py-0.5 border border-[var(--border)] rounded-sm shrink-0">黃 / 青虛線</span>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs sm:text-sm text-[var(--muted-foreground)] leading-relaxed">
+            <div class="p-3 border border-[var(--card-border)] rounded-sm space-y-1">
+              <div class="font-semibold text-[var(--foreground)]">過濾強莊吸籌假頂背馳</div>
+              <p>傳統 RSI 背馳喺強勢牛股主升浪中成日誤報。V4 加入訂單流確認：如果股價創新高同時 <strong>資金CMF &ge; +16 且持續攀升</strong>（主力真金白銀搶籌），唔會亂報假頂背馳嚇走你；只有<strong>訂單流同步轉弱</strong>先會確認 <strong>◆頂</strong>。</p>
+            </div>
+            <div class="p-3 border border-[var(--card-border)] rounded-sm space-y-1">
+              <div class="font-semibold text-[var(--foreground)]">防碰撞時序錨點（不連蜘蛛網）</div>
+              <p>100% 採用富途原生基礎函數定位波峰／波谷，並於繪圖前強制檢查錨點時序（<code>ST1 &lt; ED1 &lt; ST2 &lt; ED2</code>），徹底杜絕相鄰背馳虛線交錯亂連成蜘蛛網。底背馳青虛線可隨時透過面板 <code>SHOWBOT</code> 一鍵開關。</p>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <!-- 實戰 3 秒睇盤口訣（完整版） -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-sm p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--card-border)] pb-2">
+          <h3 class="text-sm font-bold">實戰 3 秒睇盤口訣（淨用呢一個主圖就夠）</h3>
+          <span class="text-xs font-mono-num text-[var(--muted-foreground)]">DAILY CLOSE-15M WORKFLOW</span>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs sm:text-sm leading-relaxed">
+          <div class="p-3 border border-[var(--card-border)] rounded-sm space-y-1">
+            <div class="font-mono-num font-bold text-[var(--foreground)]">STEP 1 · 掃頂欄左邊</div>
+            <p class="text-[var(--muted-foreground)]">先睇 <strong>評分</strong>（<code>&ge; 65</code> 優質、<code>&ge; 78</code> 頂級 S 級）同 <strong>資金CMF</strong>（正數＝機構吸籌，負數＝派發）。</p>
+          </div>
+          <div class="p-3 border border-[var(--card-border)] rounded-sm space-y-1">
+            <div class="font-mono-num font-bold text-[var(--foreground)]">STEP 2 · 跟訊號落單</div>
+            <p class="text-[var(--muted-foreground)]">尾盤確認 <strong>★S買 / ★S回</strong>（重點做）或 <strong>▲買 / ★回</strong>，直接按頂欄 <strong>建議倉位</strong> 落單，並將富途條件止損單掛喺頂欄顯示嘅 <strong>止損</strong> 價位。</p>
+          </div>
+          <div class="p-3 border border-[var(--card-border)] rounded-sm space-y-1">
+            <div class="font-mono-num font-bold text-[var(--foreground)]">STEP 3 · 跟紫紅線移動止損</div>
+            <p class="text-[var(--muted-foreground)]">持倉後每晚睇住紫紅色 <strong>多頭止損</strong> 隨住過 <code>1.5R / 2R / 3R</code> 自動跳升保本鎖利，同步上移你張條件止損單即可。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 5: 05 圖例、參數與實戰 SOP -->
     <!-- ========================================================= -->
     <section id="tab-reference" class="tab-panel hidden space-y-4">
       <div class="bg-[var(--card)] border border-[var(--border)] rounded-sm p-4 space-y-3">
@@ -1380,14 +1625,22 @@
       updateScoreAndCalc();
     }
 
-    document.querySelectorAll('.tab-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
-        document.querySelectorAll('.tab-panel').forEach((p) => p.classList.add('hidden'));
-        btn.classList.add('active');
-        document.getElementById('tab-' + btn.dataset.tab).classList.remove('hidden');
-        requestAnimationFrame(redrawAll);
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-btn').forEach((b) => {
+        b.classList.toggle('active', b.dataset.tab === tabId);
       });
+      document.querySelectorAll('.tab-panel').forEach((p) => p.classList.add('hidden'));
+      const panel = document.getElementById('tab-' + tabId);
+      if (panel) panel.classList.remove('hidden');
+      requestAnimationFrame(redrawAll);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+    document.querySelectorAll('.tab-jump').forEach((btn) => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.jumpTab));
     });
 
     window.addEventListener('resize', redrawAll);
