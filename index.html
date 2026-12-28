@@ -1,0 +1,1398 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>V4 機構量化旗艦主圖 — 系統說明書與實戰操作指南</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --background: #F6F4EF;
+      --card: #FFFFFF;
+      --border: #D5D0C5;
+      --card-border: #E6E2D8;
+      --foreground: #17191E;
+      --muted-foreground: #5C626E;
+      --primary: #1F4E79;
+    }
+    html.dark {
+      --background: #0F1217;
+      --card: #161A22;
+      --border: #2B313E;
+      --card-border: #232833;
+      --foreground: #E8ECF2;
+      --muted-foreground: #96A0B0;
+      --primary: #4DA3E8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 14px;
+      line-height: 1.55;
+      background-color: var(--background);
+      color: var(--foreground);
+    }
+    .font-mono-num {
+      font-family: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    .tab-btn {
+      position: relative;
+      transition: color 0.15s ease, border-color 0.15s ease;
+    }
+    .tab-btn.active {
+      color: var(--foreground);
+      border-bottom: 2px solid var(--foreground);
+      font-weight: 600;
+    }
+    .chip-toggle {
+      transition: opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .chip-toggle.off {
+      opacity: 0.42;
+      text-decoration: line-through;
+    }
+    canvas {
+      display: block;
+      touch-action: pan-y;
+    }
+    input[type="range"] {
+      accent-color: var(--primary);
+    }
+    .ledger-table th {
+      font-weight: 600;
+      text-align: left;
+      font-size: 12px;
+      letter-spacing: 0.03em;
+      color: var(--muted-foreground);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 10px;
+      white-space: nowrap;
+    }
+    .ledger-table td {
+      border-bottom: 1px solid var(--card-border);
+      padding: 9px 10px;
+      vertical-align: top;
+      font-size: 13px;
+    }
+    .ledger-table tr:last-child td {
+      border-bottom: none;
+    }
+  </style>
+</head>
+<body class="antialiased m-0 p-0">
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-7 space-y-5 min-w-0">
+
+    <!-- 頂部報頭：交易台技術手冊風格 -->
+    <header class="border-b border-[var(--border)] pb-4 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+      <div class="space-y-1">
+        <div class="flex items-center gap-2 text-xs font-mono-num uppercase tracking-wider text-[var(--muted-foreground)]">
+          <span>FUTU M-SCRIPT</span>
+          <span>/</span>
+          <span>SPEC V4.0</span>
+          <span>/</span>
+          <span>SINGLE-PANE QUANT SYSTEM</span>
+        </div>
+        <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-[var(--foreground)]">
+          V4 機構量化旗艦主圖：系統說明書與實戰手冊
+        </h1>
+      </div>
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-[var(--muted-foreground)] font-mono-num">
+        <span>適用週期：日線 / 週線</span>
+        <span>面板參數：11 項</span>
+        <button id="theme-toggle" class="px-2.5 py-1 border border-[var(--border)] rounded-sm bg-[var(--card)] text-[var(--foreground)] cursor-pointer hover:opacity-85">
+          切換深色主題
+        </button>
+      </div>
+    </header>
+
+    <!-- 導航分頁 -->
+    <nav class="flex items-center gap-5 border-b border-[var(--card-border)] overflow-x-auto whitespace-nowrap -mt-2" role="tablist">
+      <button class="tab-btn active py-2.5 text-sm text-[var(--muted-foreground)] cursor-pointer" data-tab="playground">
+        01 實盤畫布演練
+      </button>
+      <button class="tab-btn py-2.5 text-sm text-[var(--muted-foreground)] cursor-pointer" data-tab="ratchet">
+        02 棘輪與時間屏障
+      </button>
+      <button class="tab-btn py-2.5 text-sm text-[var(--muted-foreground)] cursor-pointer" data-tab="scoring">
+        03 100分多因子與算倉
+      </button>
+      <button class="tab-btn py-2.5 text-sm text-[var(--muted-foreground)] cursor-pointer" data-tab="reference">
+        04 圖例、參數與實戰 SOP
+      </button>
+    </nav>
+
+    <!-- ========================================================= -->
+    <!-- TAB 1: 01 實盤畫布演練 -->
+    <!-- ========================================================= -->
+    <section id="tab-playground" class="tab-panel space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-sm p-3.5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <button id="btn-play" class="px-3 py-1.5 text-xs font-medium border border-[var(--border)] rounded-sm bg-[var(--background)] hover:opacity-85 cursor-pointer">
+              ▶ 逐根重播
+            </button>
+            <button id="btn-step" class="px-2.5 py-1.5 text-xs border border-[var(--border)] rounded-sm bg-[var(--background)] hover:opacity-85 cursor-pointer">
+              +1 根 K 線
+            </button>
+            <button id="btn-reset" class="px-2.5 py-1.5 text-xs border border-[var(--border)] rounded-sm bg-[var(--background)] hover:opacity-85 cursor-pointer">
+              顯示全圖
+            </button>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5 text-xs">
+            <span class="text-[var(--muted-foreground)] mr-1">圖層：</span>
+            <button class="chip-toggle px-2 py-1 border border-[var(--border)] rounded-sm cursor-pointer" data-layer="cloud">雲帶</button>
+            <button class="chip-toggle px-2 py-1 border border-[var(--border)] rounded-sm cursor-pointer" data-layer="ema">EMA/年線</button>
+            <button class="chip-toggle px-2 py-1 border border-[var(--border)] rounded-sm cursor-pointer" data-layer="stop">棘輪止損</button>
+            <button class="chip-toggle px-2 py-1 border border-[var(--border)] rounded-sm cursor-pointer" data-layer="targets">2R/3R</button>
+            <button class="chip-toggle px-2 py-1 border border-[var(--border)] rounded-sm cursor-pointer" data-layer="div">背馳虛線</button>
+            <button class="chip-toggle px-2 py-1 border border-[var(--border)] rounded-sm cursor-pointer" data-layer="boxes">金框/桃紅框</button>
+          </div>
+        </div>
+
+        <!-- 模擬富途左上角頂欄 HUD -->
+        <div class="border-t border-b border-[var(--card-border)] py-2 px-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-mono-num">
+          <span class="text-[var(--muted-foreground)] font-sans font-semibold">富途頂欄讀數：</span>
+          <span>評分 <strong id="hud-score" style="color:#D49B1A">--</strong></span>
+          <span>建議倉位 <strong id="hud-pos" style="color:#1690A8">--</strong></span>
+          <span>開倉 <strong id="hud-entry">--</strong></span>
+          <span>止損 <strong id="hud-stop" style="color:#C73E99">--</strong></span>
+          <span>風險R <strong id="hud-r" style="color:#C29218">--</strong></span>
+          <span>資金CMF <strong id="hud-cmf" style="color:#168B5D">--</strong></span>
+          <span>量比 <strong id="hud-rvol" style="color:#D49B1A">--</strong></span>
+          <span class="ml-auto text-[var(--muted-foreground)]" id="hud-bar-info">移鼠標或點擊 K 線檢視詳情</span>
+        </div>
+
+        <div class="relative w-full">
+          <canvas id="mainChartCanvas" class="w-full" style="height: 410px;"></canvas>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 pt-1 border-t border-[var(--card-border)] text-xs">
+          <span class="text-[var(--muted-foreground)]">跳轉關鍵事件：</span>
+          <button class="jump-btn px-2 py-1 border border-[var(--border)] rounded-sm hover:opacity-80 cursor-pointer" data-idx="12">1. ◇底＋底背馳線</button>
+          <button class="jump-btn px-2 py-1 border border-[var(--border)] rounded-sm hover:opacity-80 cursor-pointer" data-idx="15">2. △試 底部試倉</button>
+          <button class="jump-btn px-2 py-1 border border-[var(--border)] rounded-sm hover:opacity-80 cursor-pointer" data-idx="26">3. VCP＋金框 ★S買</button>
+          <button class="jump-btn px-2 py-1 border border-[var(--border)] rounded-sm hover:opacity-80 cursor-pointer" data-idx="35">4. 縮量回踩 ★</button>
+          <button class="jump-btn px-2 py-1 border border-[var(--border)] rounded-sm hover:opacity-80 cursor-pointer" data-idx="44">5. 2R 棘輪鎖利</button>
+          <button class="jump-btn px-2 py-1 border border-[var(--border)] rounded-sm hover:opacity-80 cursor-pointer" data-idx="54">6. 3R＋桃紅派發＋◆頂</button>
+          <button class="jump-btn px-2 py-1 border border-[var(--border)] rounded-sm hover:opacity-80 cursor-pointer" data-idx="59">7. ✓盈 棘輪止盈</button>
+        </div>
+      </div>
+
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-sm p-4 grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="md:col-span-2 space-y-1.5">
+          <div class="flex items-center gap-2">
+            <span id="note-badge" class="text-xs font-mono-num px-2 py-0.5 border border-[var(--border)] rounded-sm">全週期總覽</span>
+            <h2 id="note-title" class="text-sm font-bold text-[var(--foreground)]">把鼠標移至圖表任何一根 K 線，或點擊上方事件按鈕</h2>
+          </div>
+          <p id="note-desc" class="text-xs sm:text-sm text-[var(--muted-foreground)] leading-relaxed">
+            畫布完整還原 V4 程式碼運作邏輯：從第四階段下跌築底（底背馳青虛線）、威科夫底部試倉（△試）、VCP 波幅壓縮後口袋支點金框點火（★S買）、沿 21EMA 回踩加倉（★）、過 1.5R 自動保本、2R/3R 棘輪逐步收緊紫紅止損線，到高位桃紅派發框與黃色頂背馳虛線提示減倉，最終觸發「✓盈」鎖定大段利潤。
+          </p>
+        </div>
+        <div class="border-t md:border-t-0 md:border-l border-[var(--card-border)] pt-3 md:pt-0 md:pl-4 space-y-1.5 text-xs">
+          <div class="font-semibold text-[var(--foreground)]">交易台即時動作建議</div>
+          <div id="note-action" class="text-[var(--muted-foreground)] leading-relaxed">
+            實盤只需每日收盤前 15 分鐘掃描頂欄：先看「評分」與「資金CMF」，再按「建議倉位」落單並將條件單掛於紫紅「止損」線。
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 2: 02 棘輪與時間屏障 -->
+    <!-- ========================================================= -->
+    <section id="tab-ratchet" class="tab-panel hidden space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-sm p-4 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[var(--card-border)] pb-3">
+          <div>
+            <h2 class="text-base font-bold">三重屏障與三階動態鎖利棘輪（LIVE_STOP）模擬器</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">拉動滑桿模擬盤中最高曾觸及嘅盈虧倍數（R）與持倉天數，觀察紫紅止損底線如何「只升不跌」自動上移。</p>
+          </div>
+          <div class="flex flex-wrap gap-1.5 text-xs">
+            <button class="ratchet-preset px-2.5 py-1 border border-[var(--border)] rounded-sm cursor-pointer" data-r="0.4" data-days="18" data-warn="0">案例：15日殭屍倉</button>
+            <button class="ratchet-preset px-2.5 py-1 border border-[var(--border)] rounded-sm cursor-pointer" data-r="1.6" data-days="8" data-warn="0">案例：1.5R 保本</button>
+            <button class="ratchet-preset px-2.5 py-1 border border-[var(--border)] rounded-sm cursor-pointer" data-r="2.2" data-days="14" data-warn="1">案例：2R＋頂背馳</button>
+            <button class="ratchet-preset px-2.5 py-1 border border-[var(--border)] rounded-sm cursor-pointer" data-r="3.2" data-days="20" data-warn="0">案例：3R 主升收割</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+          <label class="space-y-1.5 block">
+            <div class="flex justify-between">
+              <span class="text-[var(--muted-foreground)]">盤中最高曾觸及浮盈</span>
+              <strong id="rat-r-val" class="font-mono-num">+2.2R</strong>
+            </div>
+            <input id="rat-r-slider" type="range" min="0" max="3.8" step="0.1" value="2.2" class="w-full" />
+          </label>
+          <label class="space-y-1.5 block">
+            <div class="flex justify-between">
+              <span class="text-[var(--muted-foreground)]">已持倉 K 線數（TIME_BAR=15）</span>
+              <strong id="rat-d-val" class="font-mono-num">12 根</strong>
+            </div>
+            <input id="rat-d-slider" type="range" min="1" max="25" step="1" value="12" class="w-full" />
+          </label>
+          <div class="flex items-center justify-between border border-[var(--card-border)] rounded-sm px-3 py-2">
+            <div>
+              <div class="font-medium">高位警戒觸發</div>
+              <div class="text-[var(--muted-foreground)]">◆頂背馳 / 桃紅派發 / 乖離&gt;3.2ATR</div>
+            </div>
+            <input id="rat-warn-chk" type="checkbox" class="w-4 h-4 cursor-pointer" />
+          </div>
+        </div>
+
+        <canvas id="ratchetCanvas" class="w-full" style="height: 300px;"></canvas>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 border-t border-[var(--card-border)] text-xs font-mono-num">
+          <div class="p-2.5 border border-[var(--card-border)] rounded-sm">
+            <div class="text-[var(--muted-foreground)] font-sans">目前棘輪檔位</div>
+            <div id="rat-stage" class="text-sm font-bold mt-0.5">--</div>
+          </div>
+          <div class="p-2.5 border border-[var(--card-border)] rounded-sm">
+            <div class="text-[var(--muted-foreground)] font-sans">硬底線鎖定（相對於開倉）</div>
+            <div id="rat-floor" class="text-sm font-bold mt-0.5">--</div>
+          </div>
+          <div class="p-2.5 border border-[var(--card-border)] rounded-sm">
+            <div class="text-[var(--muted-foreground)] font-sans">動態 ATR 追蹤倍數</div>
+            <div id="rat-atr" class="text-sm font-bold mt-0.5">--</div>
+          </div>
+          <div class="p-2.5 border border-[var(--card-border)] rounded-sm">
+            <div class="text-[var(--muted-foreground)] font-sans">假設開倉 $100 / 1R=$8</div>
+            <div id="rat-px" class="text-sm font-bold mt-0.5" style="color:#C73E99">--</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-sm p-4 overflow-x-auto">
+        <table class="ledger-table w-full min-w-[600px]">
+          <thead>
+            <tr>
+              <th>階段</th>
+              <th>觸發條件（以盤中 HIGH 計算）</th>
+              <th>硬止損底線（FLR_FR）</th>
+              <th>ATR 追蹤軌（TRL_F）</th>
+              <th>機構設計意圖</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="font-semibold">初始保護</td>
+              <td class="font-mono-num">開倉 0 ~ 14 根，未達 +1.5R</td>
+              <td class="font-mono-num">-1.00R</td>
+              <td class="font-mono-num">雙錨 MAX(14日 2.5ATR, 28日 2.85ATR)</td>
+              <td>留足正常洗盤空間；雙錨防止橫盤第 15 日止損斷崖下掉。</td>
+            </tr>
+            <tr>
+              <td class="font-semibold">時間屏障</td>
+              <td class="font-mono-num">持倉 &ge; 15 根且從未達 +1.0R</td>
+              <td class="font-mono-num">收緊至近 5 日低點（最多 -0.35R）</td>
+              <td class="font-mono-num">同上</td>
+              <td>López de Prado 時間止損：斬斷唔升唔跌嘅殭屍假突破，釋放資金。</td>
+            </tr>
+            <tr>
+              <td class="font-semibold">第一階：保本</td>
+              <td class="font-mono-num">曾觸及 +1.5R</td>
+              <td class="font-mono-num">+0.05R（微利保本）</td>
+              <td class="font-mono-num">無警戒維持 2.5ATR；遇警戒收緊至 1.95ATR</td>
+              <td>帳面有 1.5R 利潤後絕不容許再變成虧損單。</td>
+            </tr>
+            <tr>
+              <td class="font-semibold">第二階：鎖利</td>
+              <td class="font-mono-num">曾觸及 2R（默認 RR1=2）</td>
+              <td class="font-mono-num">+0.90R（0.45 &times; RR1）</td>
+              <td class="font-mono-num">收緊至 1.95ATR；若同遇警戒收緊至 1.45ATR</td>
+              <td>鎖死近 1 倍風險利潤，同時防範高位派發回吐。</td>
+            </tr>
+            <tr>
+              <td class="font-semibold">第三階：魚尾</td>
+              <td class="font-mono-num">曾觸及 3R（默認 RR2=3）</td>
+              <td class="font-mono-num">+1.80R（0.60 &times; RR2）</td>
+              <td class="font-mono-num">收緊至 10 日 1.45ATR（RAWLONG_TIGHT）</td>
+              <td>保護暴利，只要趨勢未斷繼續食盡主升浪。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 3: 03 100分多因子與算倉 -->
+    <!-- ========================================================= -->
+    <section id="tab-scoring" class="tab-panel hidden space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="lg:col-span-7 bg-[var(--card)] border border-[var(--border)] rounded-sm p-4 space-y-4">
+          <div class="flex items-baseline justify-between border-b border-[var(--card-border)] pb-2.5">
+            <div>
+              <h2 class="text-base font-bold">五維度 100 分制正交多因子模擬器</h2>
+              <p class="text-xs text-[var(--muted-foreground)]">調整各維度盤面狀態，即時觀察總分與訊號分級變化。</p>
+            </div>
+            <div class="text-right font-mono-num">
+              <div id="sc-total" class="text-2xl font-bold" style="color:#D49B1A">82</div>
+              <div id="sc-grade" class="text-xs font-semibold">★S買 / ★S回（頂級共振）</div>
+            </div>
+          </div>
+
+          <canvas id="scoreCanvas" class="w-full" style="height: 185px;"></canvas>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div class="p-2.5 border border-[var(--card-border)] rounded-sm space-y-1.5">
+              <div class="font-semibold">1. 趨勢與第二階段結構（滿分 25）</div>
+              <select id="f-trend-ema" class="w-full p-1.5 border border-[var(--border)] rounded-sm bg-[var(--background)]">
+                <option value="10" selected>多頭排列且 50EMA 向上 (+10)</option>
+                <option value="5">9EMA &gt; 21EMA 且企穩 50EMA (+5)</option>
+                <option value="0">結構未成形 (+0)</option>
+              </select>
+              <select id="f-trend-stage" class="w-full p-1.5 border border-[var(--border)] rounded-sm bg-[var(--background)]">
+                <option value="8" selected>Stage 2 牛市（200年線上）(+8)</option>
+                <option value="4">非 Stage 4 過渡期 (+4)</option>
+                <option value="0">Stage 4 熊市年線下彎 (+0)</option>
+              </select>
+              <label class="flex items-center gap-2 pt-0.5 cursor-pointer">
+                <input id="f-trend-vwap" type="checkbox" checked /> 收盤企穩機構成本 VWAP20 (+7)
+              </label>
+            </div>
+
+            <div class="p-2.5 border border-[var(--card-border)] rounded-sm space-y-1.5">
+              <div class="font-semibold">2. 路徑效率與趨勢純度（滿分 20）</div>
+              <select id="f-eff-er" class="w-full p-1.5 border border-[var(--border)] rounded-sm bg-[var(--background)]">
+                <option value="10" selected>ER(10) &ge; 35 走勢極順暢 (+10)</option>
+                <option value="6">ER(10) 22–34 中等順暢 (+6)</option>
+                <option value="0">ER(10) &lt; 22 鋸齒橫行 (+0)</option>
+              </select>
+              <select id="f-eff-adx" class="w-full p-1.5 border border-[var(--border)] rounded-sm bg-[var(--background)]">
+                <option value="10" selected>+DI&gt;-DI 且 ADX&ge;22 或抬頭 (+10)</option>
+                <option value="5">+DI&gt;-DI 但 ADX 偏平 (+5)</option>
+                <option value="0">空頭主導 -DI &ge; +DI (+0)</option>
+              </select>
+            </div>
+
+            <div class="p-2.5 border border-[var(--card-border)] rounded-sm space-y-1.5">
+              <div class="font-semibold">3. 機構訂單流與微結構（滿分 25）</div>
+              <select id="f-flow-cmf" class="w-full p-1.5 border border-[var(--border)] rounded-sm bg-[var(--background)]">
+                <option value="10" selected>CMF &ge; +10 強勢吸籌 (+10)</option>
+                <option value="6">0 &lt; CMF &lt; 10 溫和流入 (+6)</option>
+                <option value="3">CMF 剛由負轉升 (+3)</option>
+                <option value="0">CMF 持續為負流出 (+0)</option>
+              </select>
+              <select id="f-flow-vol" class="w-full p-1.5 border border-[var(--border)] rounded-sm bg-[var(--background)]">
+                <option value="10" selected>2日內出現金框點火 / 口袋支點 (+10)</option>
+                <option value="5">溫和放量收陽 RVOL&ge;1.25 (+5)</option>
+                <option value="0">量能平平 (+0)</option>
+              </select>
+              <select id="f-flow-clv" class="w-full p-1.5 border border-[var(--border)] rounded-sm bg-[var(--background)]">
+                <option value="5" selected>尾盤收高 CLV &ge; 0.70 (+5)</option>
+                <option value="2">中等收高 CLV 0.55–0.69 (+2)</option>
+                <option value="0">上影線偏長 (+0)</option>
+              </select>
+            </div>
+
+            <div class="p-2.5 border border-[var(--card-border)] rounded-sm space-y-1.5">
+              <div class="font-semibold">4 &amp; 5. VCP 蓄力（15）＋動能空間（15）</div>
+              <select id="f-vcp" class="w-full p-1.5 border border-[var(--border)] rounded-sm bg-[var(--background)]">
+                <option value="15" selected>6日內出現 VCP 波幅壓縮 (+15)</option>
+                <option value="9">貼近 21EMA（&le;0.85 ATR）(+9)</option>
+                <option value="4">中度乖離（&le;1.4 ATR）(+4)</option>
+                <option value="0">遠離均線追高 (+0)</option>
+              </select>
+              <select id="f-space-rsi" class="w-full p-1.5 border border-[var(--border)] rounded-sm bg-[var(--background)]">
+                <option value="8" selected>RSI 甜點區 50–66 (+8)</option>
+                <option value="4">RSI 44–69 (+4)</option>
+                <option value="0">RSI 偏弱或超買 (+0)</option>
+              </select>
+              <label class="flex items-center gap-2 pt-0.5 cursor-pointer">
+                <input id="f-space-room" type="checkbox" checked /> 創 20 日新高或上方無 200 線壓頂 (+7)
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 bg-[var(--card)] border border-[var(--border)] rounded-sm p-4 space-y-4">
+          <div class="border-b border-[var(--card-border)] pb-2.5">
+            <h2 class="text-base font-bold">CTA 波動率目標算倉機（對應頂欄「建議倉位」）</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">與程式碼公式 100% 同步：按評分自動分配單筆風險預算，高波動縮倉、低波動加倉。</p>
+          </div>
+
+          <div class="space-y-3 text-xs">
+            <div class="grid grid-cols-2 gap-3">
+              <label class="space-y-1 block">
+                <span class="text-[var(--muted-foreground)]">帳戶總資金（HKD/USD）</span>
+                <input id="calc-eq" type="number" value="500000" step="10000" class="w-full p-2 border border-[var(--border)] rounded-sm bg-[var(--background)] font-mono-num" />
+              </label>
+              <label class="space-y-1 block">
+                <span class="text-[var(--muted-foreground)]">訊號類型（自動跟隨左表評分）</span>
+                <select id="calc-type" class="w-full p-2 border border-[var(--border)] rounded-sm bg-[var(--background)]">
+                  <option value="auto" selected>跟隨左邊多因子評分</option>
+                  <option value="try">△試 底部試倉（0.50% / 上限15%）</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <label class="space-y-1 block">
+                <span class="text-[var(--muted-foreground)]">開倉價（ENT_PX）</span>
+                <input id="calc-px" type="number" value="150" step="0.5" class="w-full p-2 border border-[var(--border)] rounded-sm bg-[var(--background)] font-mono-num" />
+              </label>
+              <label class="space-y-1 block">
+                <span class="text-[var(--muted-foreground)]">單倍風險 1R（每股止損距）</span>
+                <input id="calc-r" type="number" value="9.5" step="0.1" class="w-full p-2 border border-[var(--border)] rounded-sm bg-[var(--background)] font-mono-num" />
+              </label>
+            </div>
+          </div>
+
+          <div class="border-t border-[var(--card-border)] pt-3 space-y-2.5">
+            <div class="grid grid-cols-2 gap-2.5 font-mono-num">
+              <div class="p-3 border border-[var(--border)] rounded-sm bg-[var(--background)]">
+                <div class="text-xs text-[var(--muted-foreground)] font-sans">頂欄「建議倉位」</div>
+                <div id="out-pct" class="text-xl font-bold mt-0.5" style="color:#1690A8">20%</div>
+              </div>
+              <div class="p-3 border border-[var(--border)] rounded-sm bg-[var(--background)]">
+                <div class="text-xs text-[var(--muted-foreground)] font-sans">建議買入股數</div>
+                <div id="out-shares" class="text-xl font-bold mt-0.5">657 股</div>
+              </div>
+            </div>
+
+            <div class="text-xs font-mono-num space-y-1.5 border border-[var(--card-border)] rounded-sm p-3">
+              <div class="flex justify-between">
+                <span class="text-[var(--muted-foreground)] font-sans">單筆風險預算（RISK_BUDG）</span>
+                <strong id="out-budget">1.25%（$6,250）</strong>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-[var(--muted-foreground)] font-sans">實際投入金額</span>
+                <strong id="out-amt">$98,550</strong>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-[var(--muted-foreground)] font-sans">初始硬止損價（-1R）</span>
+                <strong id="out-sl" style="color:#C73E99">$140.50</strong>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-[var(--muted-foreground)] font-sans">保本觸發位（+1.5R）</span>
+                <strong id="out-be">$164.25</strong>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-[var(--muted-foreground)] font-sans">2R / 3R 止盈目標</span>
+                <strong id="out-tp" style="color:#168B5D">$169.00 / $178.50</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 4: 04 圖例、參數與實戰 SOP -->
+    <!-- ========================================================= -->
+    <section id="tab-reference" class="tab-panel hidden space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-sm p-4 space-y-3">
+        <div class="flex items-center justify-between border-b border-[var(--card-border)] pb-2">
+          <h2 class="text-base font-bold">尾盤 15 分鐘實戰執行清單（SOP）</h2>
+          <span class="text-xs font-mono-num text-[var(--muted-foreground)]">收盤確認訊號，絕不盤中追閃爍字</span>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs sm:text-sm">
+          <label class="flex items-start gap-2.5 p-2.5 border border-[var(--card-border)] rounded-sm cursor-pointer">
+            <input type="checkbox" class="mt-1" />
+            <div>
+              <div class="font-semibold">Step 1：先睇頂欄「評分」同「資金CMF」</div>
+              <div class="text-xs text-[var(--muted-foreground)]">只優先做評分 &ge; 65、資金CMF &gt; 0 嘅標的；見到金色 <strong>★S買 / ★S回</strong>（&ge;78 分）屬於最高勝率共振。</div>
+            </div>
+          </label>
+          <label class="flex items-start gap-2.5 p-2.5 border border-[var(--card-border)] rounded-sm cursor-pointer">
+            <input type="checkbox" class="mt-1" />
+            <div>
+              <div class="font-semibold">Step 2：按頂欄「建議倉位」定股數</div>
+              <div class="text-xs text-[var(--muted-foreground)]">直接用總資金乘以「建議倉位%」買入；遇到大盤跌破 50EMA 弱勢期，將建議倉位手動減半。</div>
+            </div>
+          </label>
+          <label class="flex items-start gap-2.5 p-2.5 border border-[var(--card-border)] rounded-sm cursor-pointer">
+            <input type="checkbox" class="mt-1" />
+            <div>
+              <div class="font-semibold">Step 3：成交當下即掛條件止損單</div>
+              <div class="text-xs text-[var(--muted-foreground)]">將富途止損限價單掛喺頂欄「止損」價位（特別係 <strong>△試</strong> 唔入持倉機，必須自己落硬止損單防隔夜跳空）。</div>
+            </div>
+          </label>
+          <label class="flex items-start gap-2.5 p-2.5 border border-[var(--card-border)] rounded-sm cursor-pointer">
+            <input type="checkbox" class="mt-1" />
+            <div>
+              <div class="font-semibold">Step 4：2R/3R 分批食胡＋跟紫紅線推止損</div>
+              <div class="text-xs text-[var(--muted-foreground)]">觸及 <strong>2R</strong> 減倉 1/3–1/2，之後每日收盤睇住紫紅「多頭止損」隨 1.5R/2R/3R 跳升，同步推高你張條件單。</div>
+            </div>
+          </label>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-sm p-4 overflow-x-auto">
+          <h3 class="text-sm font-bold mb-2">圖表訊號、框線與虛線圖例</h3>
+          <table class="ledger-table w-full">
+            <thead>
+              <tr>
+                <th>標記 / 線條</th>
+                <th>實戰含義</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="font-mono-num font-bold" style="color:#D49B1A">★S買 / ★S回</td>
+                <td><strong>S 級多因子共振（&ge;78 分）</strong>：趨勢＋效率＋資金流＋VCP 齊發，風險預算自動提至 1.25%。</td>
+              </tr>
+              <tr>
+                <td class="font-mono-num font-bold" style="color:#168B5D">▲買 / ★回 / ★</td>
+                <td>標準突破買入 / 首次回踩買入 / 持倉期順勢回踩加碼點（已避開 200 線壓頂與機構派發）。</td>
+              </tr>
+              <tr>
+                <td class="font-mono-num font-bold" style="color:#1690A8">△試</td>
+                <td><strong>威科夫底部試倉雷達</strong>（50EMA 下方）：MA20 走平＋吸籌驗證，屬左側輕倉（上限 15%），止損睇頂欄。</td>
+              </tr>
+              <tr>
+                <td class="font-mono-num font-bold" style="color:#D49B1A">亮金空心框</td>
+                <td><strong>機構點火（VOL_LAUNCH）</strong>：統計爆量（RVOL/Z&ge;2.2）或 VCP 壓縮後口袋支點強勢陽燭。</td>
+              </tr>
+              <tr>
+                <td class="font-mono-num font-bold" style="color:#D93B58">桃紅空心框</td>
+                <td><strong>高位派發（DIST_COND）</strong>：10 日高位放量長上影反殺，或威科夫放量滯漲；浮盈期會觸發棘輪收緊。</td>
+              </tr>
+              <tr>
+                <td class="font-mono-num font-bold" style="color:#D49B1A">◆頂 ＋ 黃虛線</td>
+                <td><strong>訂單流確認頂背馳</strong>：已過濾強莊吸籌假背馳，黃虛線直連前高與今高，作減倉與收緊止損警戒。</td>
+              </tr>
+              <tr>
+                <td class="font-mono-num font-bold" style="color:#1690A8">◇底 ＋ 青虛線</td>
+                <td><strong>底部動能背馳</strong>（跟隨 SHOWBOT 開關）：提示跌勢衰竭，放入觀察名單等 △試 或 ▲買。</td>
+              </tr>
+              <tr>
+                <td class="font-mono-num font-bold" style="color:#C73E99">✓盈 / ✓賣盈 / ✕損 / ▼賣損</td>
+                <td>金色＝獲利離場（棘輪止盈或趨勢止盈）；紅／紫紅＝虧損離場（結構轉空或破止損）。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-sm p-4 space-y-4 overflow-x-auto">
+          <div>
+            <h3 class="text-sm font-bold mb-2">右側 11 個面板參數設定指引</h3>
+            <table class="ledger-table w-full">
+              <thead>
+                <tr>
+                  <th>參數</th>
+                  <th>預設</th>
+                  <th>用途與調優建議</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="font-mono-num">EMAFAST / MID / LONG</td>
+                  <td class="font-mono-num">9 / 21 / 50</td>
+                  <td>短／中／長三層趨勢均線，機構波段黃金標準，一般無需改動。</td>
+                </tr>
+                <tr>
+                  <td class="font-mono-num">ATRMULT</td>
+                  <td class="font-mono-num">2.5</td>
+                  <td>基礎 ATR 追蹤止損倍數。穩健藍籌／指數可調 <code>2.2</code>；高波動科技股建議 <code>2.5–3.0</code>。</td>
+                </tr>
+                <tr>
+                  <td class="font-mono-num">RSIOB</td>
+                  <td class="font-mono-num">70</td>
+                  <td>超買過濾門檻（VCP 跳空點火可自動豁免至 74）。</td>
+                </tr>
+                <tr>
+                  <td class="font-mono-num">RR1 / RR2</td>
+                  <td class="font-mono-num">2 / 3</td>
+                  <td>第一／第二止盈目標倍數，同時驅動第二階（0.45×RR1）與第三階（0.60×RR2）鎖利底線。</td>
+                </tr>
+                <tr>
+                  <td class="font-mono-num">SHOWBOT / ONLYPOS</td>
+                  <td class="font-mono-num">1 / 1</td>
+                  <td><code>SHOWBOT=1</code> 顯示底背馳與青虛線；<code>ONLYPOS=1</code> 僅顯示實倉配對買賣，保持畫面乾淨。</td>
+                </tr>
+                <tr>
+                  <td class="font-mono-num">SHOWTRY</td>
+                  <td class="font-mono-num">1</td>
+                  <td>威科夫底部試倉雷達開關（最小 <code>0</code>、最大 <code>1</code>、預設 <code>1</code>）：<code>1</code> 顯示 50EMA 下方 <code>△試</code>；<code>0</code> 隱藏。</td>
+                </tr>
+                <tr>
+                  <td class="font-mono-num font-bold">BUYMODE</td>
+                  <td class="font-mono-num font-bold">1</td>
+                  <td><strong>核心模式開關</strong>（詳見下方對照）。</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="border-t border-[var(--card-border)] pt-3">
+            <h3 class="text-sm font-bold mb-2">BUYMODE = 1（積極） vs BUYMODE = 0（保守）</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+              <div class="p-2.5 border border-[var(--card-border)] rounded-sm space-y-1">
+                <div class="font-bold">BUYMODE = 1（預設・積極趨勢）</div>
+                <div class="text-[var(--muted-foreground)]">最低評分 <strong>48 分</strong>；開啟強勢股 <strong>9EMA 貼線回踩</strong>（附 ADX/ER 過濾）；容許 50EMA 走平轉彎提前卡位。適合牛市、成長股、科技股。</div>
+              </div>
+              <div class="p-2.5 border border-[var(--card-border)] rounded-sm space-y-1">
+                <div class="font-bold">BUYMODE = 0（穩健・震盪防中伏）</div>
+                <div class="text-[var(--muted-foreground)]">最低評分 <strong>56 分</strong>；強制 <strong>50EMA 嚴格向上</strong>且需過年線／年線走平；只做 21EMA 回踩且須 MACD 柱轉強。適合震盪市或防守型交易。</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    // 主題切換（支援深淺色手動切換與系統偏好）
+    const themeBtn = document.getElementById('theme-toggle');
+    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+      document.documentElement.classList.add('dark');
+      themeBtn.textContent = '切換淺色主題';
+    }
+    themeBtn.addEventListener('click', () => {
+      const isDark = document.documentElement.classList.toggle('dark');
+      themeBtn.textContent = isDark ? '切換淺色主題' : '切換深色主題';
+      redrawAll();
+    });
+
+    function getThemePalette() {
+      const isLight = !document.documentElement.classList.contains('dark');
+      return {
+        isLight,
+        bg: isLight ? '#FAF9F6' : '#12151B',
+        grid: isLight ? 'rgba(20,24,32,0.08)' : 'rgba(255,255,255,0.07)',
+        axisText: isLight ? '#5A606B' : '#9AA3B2',
+        fg: isLight ? '#181B20' : '#E8ECF2',
+        up: isLight ? '#0F7B55' : '#19B37A',
+        down: isLight ? '#C83232' : '#E04F5F',
+        cloudUp: isLight ? 'rgba(15, 123, 85, 0.13)' : 'rgba(25, 179, 122, 0.14)',
+        cloudDn: isLight ? 'rgba(200, 50, 50, 0.12)' : 'rgba(224, 79, 95, 0.14)',
+        ema9: isLight ? '#0C88A8' : '#35D0E6',
+        ema21: isLight ? '#B548A8' : '#E970DC',
+        ema50: isLight ? '#374151' : '#E5E7EB',
+        sma200: isLight ? '#B83232' : '#E55353',
+        stop: isLight ? '#A8267E' : '#E052B5',
+        grayStop: isLight ? '#8A93A0' : '#7D8796',
+        tp2: isLight ? '#15803D' : '#4ADE80',
+        tp3: isLight ? '#1D6FA5' : '#60A5FA',
+        gold: isLight ? '#B87D0A' : '#FFD700',
+        dist: isLight ? '#D42E52' : '#FF4466',
+        cyan: isLight ? '#0E7C94' : '#36F5EC',
+        crosshair: isLight ? 'rgba(24,27,32,0.35)' : 'rgba(232,236,242,0.35)'
+      };
+    }
+
+    function setupHiDPI(canvas) {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return null;
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w: rect.width, h: rect.height };
+    }
+
+    const rawCloses = [
+      118,116,113,110,106,103,105,107,104,101, 99, 98,100.5,102,103.5,107,108.5,106.5,109,111,
+      112,111.2,112.4,112.1,113.0,113.6,119.5,121.8,123.5,122.4,124.8,126.5,125.0,123.4,122.2,126.2,
+      129.0,131.5,133.2,135.8,134.5,137.4,139.2,141.0,143.8,145.5,144.2,147.0,149.2,151.8,153.0,152.0,
+      155.5,157.8,158.2,155.8,153.2,150.5,147.8,143.5,141.0,139.5,141.8,140.2,138.0,136.5
+    ];
+
+    const bars = rawCloses.map((c, i) => {
+      const prev = i === 0 ? c + 1.5 : rawCloses[i - 1];
+      let o = prev + (i % 3 === 0 ? -0.4 : 0.3);
+      if (i === 26) o = 114.2;
+      if (i === 15) o = 103.6;
+      if (i === 35) o = 122.5;
+      if (i === 54) o = 158.0;
+      if (i === 59) o = 147.2;
+      const hiPad = (i === 54) ? 4.4 : (i === 26 ? 0.6 : 1.4 + (i % 4) * 0.35);
+      const loPad = (i === 11) ? 2.4 : (i === 35 ? 2.2 : 1.3 + ((i + 1) % 3) * 0.35);
+      const h = Math.max(o, c) + hiPad;
+      const l = Math.min(o, c) - loPad;
+      const sma200 = 114.5 + (i > 25 ? (i - 25) * 0.28 : -(25 - i) * 0.06);
+      return { i, o, h, l, c, sma200 };
+    });
+
+    function calcEMA(arr, n) {
+      const k = 2 / (n + 1);
+      const out = [];
+      arr.forEach((v, idx) => {
+        out.push(idx === 0 ? v : v * k + out[idx - 1] * (1 - k));
+      });
+      return out;
+    }
+    const ema9 = calcEMA(rawCloses, 9);
+    const ema21 = calcEMA(rawCloses, 21);
+    const ema50 = calcEMA(rawCloses, 50);
+
+    bars.forEach((b, i) => {
+      b.ema9 = ema9[i];
+      b.ema21 = ema21[i];
+      b.ema50 = ema50[i];
+      b.atr = 3.2 + (i > 25 && i < 55 ? 0.8 : 0.3);
+      b.cmf = i < 12 ? -18 + i : (i < 25 ? -4 + (i - 12) * 1.1 : (i < 53 ? 12 + Math.sin(i * 0.4) * 6 : 8 - (i - 53) * 3.8));
+      b.rvol = i === 26 ? 2.8 : (i === 54 ? 2.6 : (i === 15 ? 1.7 : (i === 35 ? 1.5 : 0.85 + (i % 5) * 0.18)));
+      b.score = i < 14 ? 26 + i : (i === 15 ? 58 : (i < 26 ? 52 + (i - 16) : (i === 26 ? 86 : (i === 35 ? 81 : (i < 54 ? 72 + (i % 7) : 46 - (i - 54) * 3)))));
+      b.inpos = (i >= 26 && i <= 58);
+      b.entryPx = b.inpos ? 119.5 : null;
+      b.rUnit = b.inpos ? 11.2 : null;
+      b.tp2 = b.inpos ? 119.5 + 11.2 * 2 : null;
+      b.tp3 = b.inpos ? 119.5 + 11.2 * 3 : null;
+
+      if (i < 26) {
+        b.atrDir = -1;
+        b.stopPx = b.l + 8.5;
+      } else if (i <= 58) {
+        b.atrDir = 1;
+        const baseFloor = 119.5 - 11.2;
+        let floor = baseFloor;
+        if (i >= 40) floor = 119.5 + 11.2 * 0.05;
+        if (i >= 44) floor = 119.5 + 11.2 * 0.90;
+        if (i >= 52) floor = 119.5 + 11.2 * 1.80;
+        const trail = b.h - (i >= 52 ? b.atr * 1.45 : (i >= 44 ? b.atr * 1.95 : b.atr * 2.5));
+        const rawStop = Math.max(floor, trail);
+        b.stopPx = i === 26 ? baseFloor : Math.max(rawStop, bars[i - 1].stopPx);
+      } else {
+        b.atrDir = -1;
+        b.stopPx = b.h + 7.5;
+      }
+
+      const riskBudg = i === 15 ? 0.50 : (b.score >= 78 ? 1.25 : (b.score >= 60 ? 1.00 : 0.75));
+      const cap = i === 15 ? 15 : 30;
+      const basePx = b.inpos ? b.entryPx : b.c;
+      const rDist = b.inpos ? b.rUnit : (i === 15 ? 8.5 : 10.5);
+      b.posPct = Math.round(Math.min(cap, (riskBudg * basePx) / rDist));
+
+      b.goldBox = (i === 26);
+      b.distBox = (i === 54);
+      b.signal = null;
+      if (i === 12) b.signal = { text: '◇底', pos: 'below', colorKey: 'cyan' };
+      if (i === 15) b.signal = { text: '△試', pos: 'below', colorKey: 'cyan' };
+      if (i === 26) b.signal = { text: '★S買', pos: 'below', colorKey: 'gold' };
+      if (i === 35) b.signal = { text: '★', pos: 'below', colorKey: 'gold' };
+      if (i === 44) b.signal = { text: '2R', pos: 'above', colorKey: 'tp2' };
+      if (i === 52) b.signal = { text: '3R', pos: 'above', colorKey: 'tp3' };
+      if (i === 54) b.signal = { text: '◆頂', pos: 'above', colorKey: 'gold' };
+      if (i === 59) b.signal = { text: '✓盈', pos: 'above', colorKey: 'gold' };
+    });
+
+    const eventNotes = {
+      12: {
+        badge: '事件 01 / 底部動能背馳',
+        title: '◇底 ＋ 青色底背馳虛線（跌勢衰竭雷達）',
+        desc: '股價創波段新低，但 Wilder RSI 波谷抬高且資金 CMF 開始由極負回升。系統以青色虛線精準連接前低（第 5 根）與今低（第 11 根）。注意：底背馳只是「放入觀察名單」的雷達，並非直接抄底指令。',
+        action: '動作：加入自選重點盯盤，等待右側結構轉穩（△試 或 ▲買）再出手，不盲目接飛刀。'
+      },
+      15: {
+        badge: '事件 02 / 威科夫底部試倉',
+        title: '△試（50EMA 下方三重護欄試倉）',
+        desc: '滿足全部護欄：MA20 走平轉穩、距 50EMA 仍有 >0.8 ATR 反彈空間、遠離 200 日年線壓頂、出現強陽收高（CLV>=0.55）並獲底背馳吸籌確認。此時風險預算自動壓低至 0.50%、倉位上限 15%。',
+        action: '動作：輕倉試單，並立即手動把硬止損單掛在頂欄顯示的「止損」（近 10 日低點），因 △試 不納入主圖持倉狀態機。'
+      },
+      26: {
+        badge: '事件 03 / VCP 點火＋S 級共振',
+        title: '亮金空心框 ＋ ★S買（86 分頂級突破）',
+        desc: '第 20–25 根走出極致窄幅 VCP 壓縮，本日爆量（量比 2.8）突破 200 日年線與 50EMA，觸發 VCP 跳空乖離豁免；五維度評分高達 86 分（>=78 分自動升級金色 ★S買）。同時紫紅止損線即時啟動鎖定 -1R（$108.3）。',
+        action: '動作：尾盤 15 分鐘確認後按頂欄「建議倉位」建倉，風險預算 1.25%，隨即掛出 $108.3 條件止損單。'
+      },
+      35: {
+        badge: '事件 04 / 順勢回踩加碼',
+        title: '★（21EMA 縮量洗盤回踩承接）',
+        desc: '大趨勢處於 Stage 2 多頭排列，前兩日縮量回踩 21EMA 後本日收強陽確認，且 CMF 維持正值無機構派發。由於系統目前已在持倉中，標籤自動精簡為單字「★」，不覆寫首倉開倉價與 2R/3R 目標線。',
+        action: '動作：空倉者可作高勝率上車點；已有首倉者可輕倉加碼 30%–50%，止損繼續跟隨紫紅線。'
+      },
+      44: {
+        badge: '事件 05 / 第二階鎖利棘輪',
+        title: '2R 達標（止損底線跳升至 +0.9R，追蹤收緊至 1.95 ATR）',
+        desc: '先前過 +1.5R 時紫紅止損線已自動跳升保本（+0.05R）；今日觸及 2R（$141.9）後，棘輪進入第二階：硬底線永久鎖定 +0.90R（$129.6），同時動態 ATR 追蹤倍數由 2.5 ATR 收緊至 1.95 ATR。',
+        action: '動作：主動減倉 1/3 至 1/2 落袋為安，並將剩餘倉位條件止損單上移至紫紅線最新讀數。'
+      },
+      54: {
+        badge: '事件 06 / 威科夫派發＋頂背馳雙警',
+        title: '桃紅框（高位放量滯漲）＋ ◆頂 ＋ 黃色頂背馳虛線',
+        desc: '已達 3R（$153.1）後，本日於高位爆量（量比 2.6）但收盤回落留長上影（威科夫 Effort-Without-Result 派發），同時 CMF 明顯轉弱並確認 RSI 頂背馳，黃虛線連接前高與今高。棘輪即時鎖死 10 日 1.45 ATR 緊密軌。',
+        action: '動作：高度警戒！若仍持有較重倉位，可趁高位再減倉 1/3，底倉嚴守緊貼 K 線的紫紅止損線。'
+      },
+      59: {
+        badge: '事件 07 / 棘輪鎖利離場',
+        title: '✓盈（跌破緊密棘輪止損線，自動識別為獲利離場）',
+        desc: '收盤正式跌破前一日紫紅棘輪線，系統觸發離場並因收盤價遠高於開倉價（$119.5），自動標記金色「✓盈」，避開後續跌破均線的深幅回吐，整段波段完美收官。',
+        action: '動作：尾倉清倉落袋，等待下一次 VCP 壓縮或結構重建。'
+      }
+    };
+
+    const layers = { cloud: true, ema: true, stop: true, targets: true, div: true, boxes: true };
+    let visibleCount = bars.length;
+    let hoverIdx = 26;
+    let playTimer = null;
+
+    function updateHUD(idx) {
+      const b = bars[Math.max(0, Math.min(idx, visibleCount - 1))];
+      document.getElementById('hud-score').textContent = Math.round(b.score);
+      document.getElementById('hud-pos').textContent = b.posPct + '%';
+      document.getElementById('hud-entry').textContent = b.entryPx ? b.entryPx.toFixed(1) : '--';
+      document.getElementById('hud-stop').textContent = b.inpos ? b.stopPx.toFixed(1) : (b.i === 15 ? (b.l - 5.5).toFixed(1) : '--');
+      document.getElementById('hud-r').textContent = b.rUnit ? b.rUnit.toFixed(1) : '--';
+      const cmfStr = (b.cmf >= 0 ? '+' : '') + b.cmf.toFixed(1);
+      const cmfEl = document.getElementById('hud-cmf');
+      cmfEl.textContent = cmfStr;
+      cmfEl.style.color = b.cmf >= 0 ? '#168B5D' : '#C83232';
+      document.getElementById('hud-rvol').textContent = b.rvol.toFixed(1);
+      document.getElementById('hud-bar-info').textContent = `第 ${b.i + 1} 根 K 線 ｜ 收盤 ${b.c.toFixed(1)}`;
+
+      const note = eventNotes[b.i];
+      if (note) {
+        document.getElementById('note-badge').textContent = note.badge;
+        document.getElementById('note-title').textContent = note.title;
+        document.getElementById('note-desc').textContent = note.desc;
+        document.getElementById('note-action').textContent = note.action;
+      } else {
+        document.getElementById('note-badge').textContent = `K 線 #${b.i + 1} ｜ ${b.inpos ? '持倉中 (INPOS=1)' : '空倉觀察 (INPOS=0)'}`;
+        document.getElementById('note-title').textContent = b.inpos
+          ? `開倉 $${b.entryPx.toFixed(1)} ｜ 當前浮盈 ${((b.c - b.entryPx) / b.rUnit).toFixed(2)}R ｜ 紫紅棘輪止損 $${b.stopPx.toFixed(1)}`
+          : `收盤 $${b.c.toFixed(1)} ｜ 評分 ${Math.round(b.score)} 分 ｜ CMF ${cmfStr}`;
+        document.getElementById('note-desc').textContent = b.inpos
+          ? '持倉期間系統鎖定首倉開倉價與 1R，並持續以「只升不跌」的紫紅棘輪止損保護帳面利潤。可點擊上方「跳轉關鍵事件」快速查看 7 個核心訊號機制。'
+          : '空倉階段系統持續監測 200 日牛熊體制、VCP 波幅壓縮、口袋支點與訂單流，只有通過多因子門檻與防撞護欄的強勢訊號才會放行。';
+        document.getElementById('note-action').textContent = b.inpos
+          ? `實戰動作：條件止損單維持掛在 $${b.stopPx.toFixed(1)}（或略低於線下防掃影線），未破線前耐心讓利潤奔跑。`
+          : '實戰動作：保持耐心，不預測方向，等待尾盤出現 ★S買 / ▲買 / △試 再依建議倉位執行。';
+      }
+    }
+
+    function drawMainChart() {
+      const canvas = document.getElementById('mainChartCanvas');
+      const setup = setupHiDPI(canvas);
+      if (!setup) return;
+      const { ctx, w, h } = setup;
+      const P = getThemePalette();
+
+      ctx.fillStyle = P.bg;
+      ctx.fillRect(0, 0, w, h);
+
+      const padL = 12, padR = 54, padT = 22, padB = 24;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+
+      const minPx = 92, maxPx = 166;
+      const xOf = (i) => padL + ((i + 0.5) / bars.length) * plotW;
+      const yOf = (px) => padT + ((maxPx - px) / (maxPx - minPx)) * plotH;
+      const barW = Math.max(3, (plotW / bars.length) * 0.62);
+
+      ctx.strokeStyle = P.grid;
+      ctx.lineWidth = 1;
+      ctx.font = '11px "SF Mono", Menlo, Consolas, monospace';
+      ctx.fillStyle = P.axisText;
+      ctx.textAlign = 'left';
+      for (let p = 100; p <= 160; p += 15) {
+        const y = Math.round(yOf(p)) + 0.5;
+        ctx.beginPath();
+        ctx.moveTo(padL, y);
+        ctx.lineTo(w - padR, y);
+        ctx.stroke();
+        ctx.fillText(p.toFixed(0), w - padR + 6, y + 4);
+      }
+
+      if (layers.cloud && visibleCount > 1) {
+        for (let i = 1; i < visibleCount; i++) {
+          const isUp = bars[i].ema9 >= bars[i].ema21;
+          ctx.fillStyle = isUp ? P.cloudUp : P.cloudDn;
+          ctx.beginPath();
+          ctx.moveTo(xOf(i - 1), yOf(bars[i - 1].ema9));
+          ctx.lineTo(xOf(i), yOf(bars[i].ema9));
+          ctx.lineTo(xOf(i), yOf(bars[i].ema21));
+          ctx.lineTo(xOf(i - 1), yOf(bars[i - 1].ema21));
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+
+      if (layers.ema && visibleCount > 1) {
+        const drawLine = (key, color, width) => {
+          ctx.strokeStyle = color;
+          ctx.lineWidth = width;
+          ctx.beginPath();
+          for (let i = 0; i < visibleCount; i++) {
+            const x = xOf(i), y = yOf(bars[i][key]);
+            if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        };
+        drawLine('sma200', P.sma200, 1.2);
+        drawLine('ema50', P.ema50, 1.3);
+        drawLine('ema21', P.ema21, 1.2);
+        drawLine('ema9', P.ema9, 1.1);
+      }
+
+      if (layers.targets && visibleCount > 26) {
+        const endI = Math.min(visibleCount - 1, 58);
+        const drawTarget = (px, color, label) => {
+          const y = yOf(px);
+          ctx.save();
+          ctx.setLineDash([4, 3]);
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(xOf(26), y);
+          ctx.lineTo(xOf(endI), y);
+          ctx.stroke();
+          ctx.restore();
+          ctx.fillStyle = color;
+          ctx.font = '11px "SF Mono", Menlo, monospace';
+          ctx.fillText(label, xOf(endI) + 4, y + 3);
+        };
+        drawTarget(141.9, P.tp2, '2R');
+        drawTarget(153.1, P.tp3, '3R');
+      }
+
+      if (layers.stop && visibleCount > 1) {
+        ctx.save();
+        ctx.setLineDash([3, 3]);
+        ctx.lineWidth = 1.6;
+        for (let i = 1; i < visibleCount; i++) {
+          const prev = bars[i - 1], cur = bars[i];
+          if (cur.inpos !== prev.inpos && i === 26) continue;
+          if (cur.inpos !== prev.inpos && i === 59) continue;
+          ctx.strokeStyle = (cur.inpos || cur.atrDir === 1) ? P.stop : P.grayStop;
+          ctx.beginPath();
+          ctx.moveTo(xOf(i - 1), yOf(prev.stopPx));
+          ctx.lineTo(xOf(i), yOf(cur.stopPx));
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      for (let i = 0; i < visibleCount; i++) {
+        const b = bars[i];
+        const x = xOf(i);
+        const isUp = b.c >= b.o;
+        const col = isUp ? P.up : P.down;
+        ctx.strokeStyle = col;
+        ctx.fillStyle = col;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(x, yOf(b.h));
+        ctx.lineTo(x, yOf(b.l));
+        ctx.stroke();
+        const yTop = yOf(Math.max(b.o, b.c));
+        const yBot = yOf(Math.min(b.o, b.c));
+        const bodyH = Math.max(1.5, yBot - yTop);
+        ctx.fillRect(x - barW / 2, yTop, barW, bodyH);
+
+        if (layers.boxes && b.goldBox) {
+          ctx.strokeStyle = P.gold;
+          ctx.lineWidth = 1.8;
+          ctx.strokeRect(x - barW / 2 - 1.5, yTop - 1, barW + 3, bodyH + 2);
+        }
+        if (layers.boxes && b.distBox) {
+          ctx.strokeStyle = P.dist;
+          ctx.lineWidth = 1.8;
+          const distTop = yOf(b.h);
+          ctx.strokeRect(x - barW / 2 - 1.5, distTop - 1, barW + 3, (yBot - distTop) + 2);
+        }
+      }
+
+      if (layers.div) {
+        ctx.save();
+        ctx.setLineDash([4, 3]);
+        ctx.lineWidth = 1.5;
+        if (visibleCount > 12) {
+          ctx.strokeStyle = P.cyan;
+          ctx.beginPath();
+          ctx.moveTo(xOf(5), yOf(bars[5].l));
+          ctx.lineTo(xOf(11), yOf(bars[11].l));
+          ctx.stroke();
+        }
+        if (visibleCount > 54) {
+          ctx.strokeStyle = P.gold;
+          ctx.beginPath();
+          ctx.moveTo(xOf(45), yOf(bars[45].h));
+          ctx.lineTo(xOf(54), yOf(bars[54].h));
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      ctx.font = 'bold 11px "PingFang TC", "Microsoft JhengHei", sans-serif';
+      ctx.textAlign = 'center';
+      for (let i = 0; i < visibleCount; i++) {
+        const b = bars[i];
+        if (!b.signal) continue;
+        ctx.fillStyle = P[b.signal.colorKey];
+        const x = xOf(i);
+        const y = b.signal.pos === 'below' ? yOf(b.l) + 14 : yOf(b.h) - 8;
+        ctx.fillText(b.signal.text, x, y);
+      }
+
+      const hi = Math.min(hoverIdx, visibleCount - 1);
+      if (hi >= 0) {
+        const hx = xOf(hi), hy = yOf(bars[hi].c);
+        ctx.save();
+        ctx.setLineDash([3, 3]);
+        ctx.strokeStyle = P.crosshair;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(hx, padT);
+        ctx.lineTo(hx, h - padB);
+        ctx.moveTo(padL, hy);
+        ctx.lineTo(w - padR, hy);
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.fillStyle = P.fg;
+        ctx.fillRect(w - padR + 2, hy - 9, 48, 18);
+        ctx.fillStyle = P.bg;
+        ctx.font = 'bold 11px "SF Mono", Menlo, monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText(bars[hi].c.toFixed(1), w - padR + 6, hy + 4);
+      }
+
+      ctx.fillStyle = P.axisText;
+      ctx.font = '11px "PingFang TC", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('築底 / 試倉', xOf(10), h - 6);
+      ctx.fillText('VCP 壓縮', xOf(22), h - 6);
+      ctx.fillText('主升浪＋棘輪上移', xOf(40), h - 6);
+      ctx.fillText('派發 / 鎖利', xOf(57), h - 6);
+    }
+
+    const mainCanvas = document.getElementById('mainChartCanvas');
+    function handleChartPointer(clientX) {
+      const rect = mainCanvas.getBoundingClientRect();
+      const relX = clientX - rect.left - 12;
+      const plotW = rect.width - 12 - 54;
+      const idx = Math.floor((relX / plotW) * bars.length);
+      if (idx >= 0 && idx < visibleCount) {
+        hoverIdx = idx;
+        updateHUD(hoverIdx);
+        drawMainChart();
+      }
+    }
+    mainCanvas.addEventListener('mousemove', (e) => handleChartPointer(e.clientX));
+    mainCanvas.addEventListener('click', (e) => handleChartPointer(e.clientX));
+    mainCanvas.addEventListener('touchstart', (e) => {
+      if (e.touches[0]) handleChartPointer(e.touches[0].clientX);
+    }, { passive: true });
+
+    const btnPlay = document.getElementById('btn-play');
+    function stopPlay() {
+      if (playTimer) { clearInterval(playTimer); playTimer = null; }
+      btnPlay.textContent = '▶ 逐根重播';
+    }
+    btnPlay.addEventListener('click', () => {
+      if (playTimer) { stopPlay(); return; }
+      if (visibleCount >= bars.length) visibleCount = 10;
+      btnPlay.textContent = '❚❚ 暫停重播';
+      playTimer = setInterval(() => {
+        if (visibleCount < bars.length) {
+          visibleCount++;
+          hoverIdx = visibleCount - 1;
+          updateHUD(hoverIdx);
+          drawMainChart();
+        } else {
+          stopPlay();
+        }
+      }, 220);
+    });
+    document.getElementById('btn-step').addEventListener('click', () => {
+      stopPlay();
+      if (visibleCount >= bars.length) visibleCount = 10;
+      else visibleCount++;
+      hoverIdx = visibleCount - 1;
+      updateHUD(hoverIdx);
+      drawMainChart();
+    });
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      stopPlay();
+      visibleCount = bars.length;
+      hoverIdx = 26;
+      updateHUD(hoverIdx);
+      drawMainChart();
+    });
+
+    document.querySelectorAll('.chip-toggle').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.layer;
+        layers[key] = !layers[key];
+        btn.classList.toggle('off', !layers[key]);
+        drawMainChart();
+      });
+    });
+
+    document.querySelectorAll('.jump-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        stopPlay();
+        visibleCount = bars.length;
+        hoverIdx = parseInt(btn.dataset.idx, 10);
+        updateHUD(hoverIdx);
+        drawMainChart();
+      });
+    });
+
+    function drawRatchet() {
+      const rMax = parseFloat(document.getElementById('rat-r-slider').value);
+      const days = parseInt(document.getElementById('rat-d-slider').value, 10);
+      const warn = document.getElementById('rat-warn-chk').checked;
+
+      document.getElementById('rat-r-val').textContent = `+${rMax.toFixed(1)}R`;
+      document.getElementById('rat-d-val').textContent = `${days} 根`;
+
+      const g10 = rMax >= 1.0;
+      const g15 = rMax >= 1.5;
+      const g20 = rMax >= 2.0;
+      const g30 = rMax >= 3.0;
+      const gwn = g15 && warn;
+
+      let stage = '初始寬幅保護';
+      let floorR = -1.0;
+      let atrMult = 2.50;
+
+      if (g30) {
+        stage = '第三階：3R 暴利保護';
+        floorR = 1.80;
+        atrMult = 1.45;
+      } else if (g20) {
+        stage = gwn ? '第二階＋警戒（極速收緊）' : '第二階：2R 鎖定利潤';
+        floorR = 0.90;
+        atrMult = gwn ? 1.45 : 1.95;
+      } else if (g15) {
+        stage = gwn ? '第一階＋警戒（提前收緊）' : '第一階：1.5R 保本無憂';
+        floorR = 0.05;
+        atrMult = gwn ? 1.95 : 2.50;
+      } else if (days >= 15 && !g10) {
+        stage = '時間屏障觸發（斬殭屍倉）';
+        floorR = -0.35;
+        atrMult = 2.50;
+      }
+
+      document.getElementById('rat-stage').textContent = stage;
+      document.getElementById('rat-floor').textContent = (floorR >= 0 ? '+' : '') + floorR.toFixed(2) + 'R';
+      document.getElementById('rat-atr').textContent = atrMult.toFixed(2) + ' × ATR14';
+      document.getElementById('rat-px').textContent = '$' + (100 + floorR * 8).toFixed(2);
+
+      const canvas = document.getElementById('ratchetCanvas');
+      const setup = setupHiDPI(canvas);
+      if (!setup) return;
+      const { ctx, w, h } = setup;
+      const P = getThemePalette();
+
+      ctx.fillStyle = P.bg;
+      ctx.fillRect(0, 0, w, h);
+
+      const padL = 52, padR = 24, padT = 22, padB = 30;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+      const minR = -1.3, maxR = 4.0;
+      const yOf = (r) => padT + ((maxR - r) / (maxR - minR)) * plotH;
+
+      const refs = [
+        { r: 3.0, label: '3R', col: P.tp3 },
+        { r: 2.0, label: '2R', col: P.tp2 },
+        { r: 1.5, label: '1.5R', col: P.gold },
+        { r: 0.0, label: '開倉 0R', col: P.fg },
+        { r: -1.0, label: '-1R', col: P.down }
+      ];
+      ctx.font = '11px "SF Mono", Menlo, monospace';
+      refs.forEach((rf) => {
+        const y = Math.round(yOf(rf.r)) + 0.5;
+        ctx.save();
+        ctx.setLineDash(rf.r === 0 ? [] : [4, 4]);
+        ctx.strokeStyle = rf.r === 0 ? P.crosshair : P.grid;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(padL, y);
+        ctx.lineTo(w - padR, y);
+        ctx.stroke();
+        ctx.restore();
+        ctx.fillStyle = rf.col;
+        ctx.textAlign = 'right';
+        ctx.fillText(rf.label, padL - 8, y + 4);
+      });
+
+      const steps = Math.max(days, 6);
+      const xOf = (s) => padL + (s / steps) * plotW;
+
+      ctx.strokeStyle = P.up;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      let maxSeen = 0;
+      const stopSeries = [];
+      for (let s = 0; s <= steps; s++) {
+        const t = s / steps;
+        const curR = t < 0.8 ? rMax * (t / 0.8) : rMax - (t - 0.8) * 1.4 * Math.min(rMax, 0.8);
+        if (curR > maxSeen) maxSeen = curR;
+        const x = xOf(s), y = yOf(curR);
+        if (s === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+
+        let fR = -1.0;
+        if (maxSeen >= 3.0) fR = 1.80;
+        else if (maxSeen >= 2.0) fR = 0.90;
+        else if (maxSeen >= 1.5) fR = 0.05;
+        else if (s >= 15 && maxSeen < 1.0) fR = -0.35;
+        const prevS = s > 0 ? stopSeries[s - 1] : -1.0;
+        stopSeries.push(Math.max(fR, prevS));
+      }
+      ctx.stroke();
+
+      ctx.save();
+      ctx.strokeStyle = P.stop;
+      ctx.lineWidth = 2.4;
+      ctx.setLineDash([5, 3]);
+      ctx.beginPath();
+      for (let s = 0; s <= steps; s++) {
+        const x = xOf(s), y = yOf(stopSeries[s]);
+        if (s === 0) ctx.moveTo(x, y);
+        else {
+          ctx.lineTo(x, yOf(stopSeries[s - 1]));
+          ctx.lineTo(x, y);
+        }
+      }
+      ctx.stroke();
+      ctx.restore();
+
+      const endY = yOf(stopSeries[steps]);
+      ctx.fillStyle = P.stop;
+      ctx.textAlign = 'right';
+      ctx.font = 'bold 12px "SF Mono", Menlo, monospace';
+      ctx.fillText(`LIVE_STOP: ${(floorR >= 0 ? '+' : '')}${floorR.toFixed(2)}R (${atrMult.toFixed(2)} ATR)`, w - padR - 4, endY - 8);
+
+      ctx.fillStyle = P.axisText;
+      ctx.font = '11px "PingFang TC", sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('第 1 根（開倉）', padL, h - 8);
+      ctx.textAlign = 'right';
+      ctx.fillText(`第 ${days} 根 K 線`, w - padR, h - 8);
+    }
+
+    ['rat-r-slider', 'rat-d-slider', 'rat-warn-chk'].forEach((id) => {
+      document.getElementById(id).addEventListener('input', drawRatchet);
+      document.getElementById(id).addEventListener('change', drawRatchet);
+    });
+    document.querySelectorAll('.ratchet-preset').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.getElementById('rat-r-slider').value = btn.dataset.r;
+        document.getElementById('rat-d-slider').value = btn.dataset.days;
+        document.getElementById('rat-warn-chk').checked = btn.dataset.warn === '1';
+        drawRatchet();
+      });
+    });
+
+    let currentScore = 82;
+    function updateScoreAndCalc() {
+      const fTrend = parseInt(document.getElementById('f-trend-ema').value, 10)
+        + parseInt(document.getElementById('f-trend-stage').value, 10)
+        + (document.getElementById('f-trend-vwap').checked ? 7 : 0);
+      const fEff = parseInt(document.getElementById('f-eff-er').value, 10)
+        + parseInt(document.getElementById('f-eff-adx').value, 10);
+      const fFlow = parseInt(document.getElementById('f-flow-cmf').value, 10)
+        + parseInt(document.getElementById('f-flow-vol').value, 10)
+        + parseInt(document.getElementById('f-flow-clv').value, 10);
+      const fVcp = parseInt(document.getElementById('f-vcp').value, 10);
+      const fSpace = parseInt(document.getElementById('f-space-rsi').value, 10)
+        + (document.getElementById('f-space-room').checked ? 7 : 0);
+
+      currentScore = fTrend + fEff + fFlow + fVcp + fSpace;
+      const totEl = document.getElementById('sc-total');
+      const grdEl = document.getElementById('sc-grade');
+      totEl.textContent = currentScore;
+
+      if (currentScore >= 78) {
+        totEl.style.color = '#D49B1A';
+        grdEl.textContent = '★S買 / ★S回（S 級共振・風險 1.25%）';
+      } else if (currentScore >= 56) {
+        totEl.style.color = '#168B5D';
+        grdEl.textContent = '▲買 / ★回（雙模式通過・風險 1.00%）';
+      } else if (currentScore >= 48) {
+        totEl.style.color = '#1690A8';
+        grdEl.textContent = '僅 BUYMODE=1 放行（風險 0.75%）';
+      } else {
+        totEl.style.color = '#C83232';
+        grdEl.textContent = '低分雜訊（系統自動過濾不發訊號）';
+      }
+
+      const canvas = document.getElementById('scoreCanvas');
+      const setup = setupHiDPI(canvas);
+      if (setup) {
+        const { ctx, w, h } = setup;
+        const P = getThemePalette();
+        ctx.fillStyle = P.bg;
+        ctx.fillRect(0, 0, w, h);
+
+        const items = [
+          { name: '趨勢結構', val: fTrend, max: 25, col: P.ema9 },
+          { name: '路徑效率', val: fEff, max: 20, col: P.tp3 },
+          { name: '機構訂單流', val: fFlow, max: 25, col: P.up },
+          { name: 'VCP 蓄力', val: fVcp, max: 15, col: P.gold },
+          { name: '動能空間', val: fSpace, max: 15, col: P.ema21 }
+        ];
+        const padL = 78, padR = 46, rowH = 30, topY = 16;
+        const barMaxW = w - padL - padR;
+
+        items.forEach((it, idx) => {
+          const y = topY + idx * rowH;
+          ctx.fillStyle = P.axisText;
+          ctx.font = '12px "PingFang TC", sans-serif';
+          ctx.textAlign = 'right';
+          ctx.fillText(it.name, padL - 10, y + 14);
+
+          ctx.fillStyle = P.grid;
+          ctx.fillRect(padL, y + 3, barMaxW, 14);
+
+          const fillW = (it.val / it.max) * barMaxW;
+          ctx.fillStyle = it.col;
+          ctx.fillRect(padL, y + 3, fillW, 14);
+
+          ctx.fillStyle = P.fg;
+          ctx.font = '11px "SF Mono", Menlo, monospace';
+          ctx.textAlign = 'left';
+          ctx.fillText(`${it.val}/${it.max}`, padL + barMaxW + 8, y + 14);
+        });
+      }
+
+      const eq = Math.max(0, parseFloat(document.getElementById('calc-eq').value) || 0);
+      const px = Math.max(0.01, parseFloat(document.getElementById('calc-px').value) || 1);
+      const rUnit = Math.max(0.01, parseFloat(document.getElementById('calc-r').value) || 1);
+      const mode = document.getElementById('calc-type').value;
+
+      const isTry = (mode === 'try');
+      const riskPct = isTry ? 0.50 : (currentScore >= 78 ? 1.25 : (currentScore >= 60 ? 1.00 : 0.75));
+      const cap = isTry ? 15 : 30;
+      const posPct = Math.min(cap, (riskPct * px) / rUnit);
+      const posPctRound = Math.round(posPct);
+      const allocAmt = eq * (posPct / 100);
+      const shares = Math.floor(allocAmt / px);
+      const riskDollar = eq * (riskPct / 100);
+
+      document.getElementById('out-pct').textContent = posPctRound + '%';
+      document.getElementById('out-shares').textContent = shares.toLocaleString() + ' 股';
+      document.getElementById('out-budget').textContent = `${riskPct.toFixed(2)}%（$${Math.round(riskDollar).toLocaleString()}）`;
+      document.getElementById('out-amt').textContent = `$${Math.round(shares * px).toLocaleString()}`;
+      document.getElementById('out-sl').textContent = `$${(px - rUnit).toFixed(2)}`;
+      document.getElementById('out-be').textContent = `$${(px + rUnit * 1.5).toFixed(2)}`;
+      document.getElementById('out-tp').textContent = `$${(px + rUnit * 2).toFixed(2)} / $${(px + rUnit * 3).toFixed(2)}`;
+    }
+
+    ['f-trend-ema','f-trend-stage','f-trend-vwap','f-eff-er','f-eff-adx','f-flow-cmf','f-flow-vol','f-flow-clv','f-vcp','f-space-rsi','f-space-room','calc-eq','calc-type','calc-px','calc-r']
+      .forEach((id) => {
+        document.getElementById(id).addEventListener('change', updateScoreAndCalc);
+        document.getElementById(id).addEventListener('input', updateScoreAndCalc);
+      });
+
+    function redrawAll() {
+      drawMainChart();
+      drawRatchet();
+      updateScoreAndCalc();
+    }
+
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
+        document.querySelectorAll('.tab-panel').forEach((p) => p.classList.add('hidden'));
+        btn.classList.add('active');
+        document.getElementById('tab-' + btn.dataset.tab).classList.remove('hidden');
+        requestAnimationFrame(redrawAll);
+      });
+    });
+
+    window.addEventListener('resize', redrawAll);
+    updateHUD(hoverIdx);
+    requestAnimationFrame(redrawAll);
+  </script>
+</body>
+</html>
