@@ -692,8 +692,8 @@
               <p>傳統 RSI 背馳喺強勢牛股主升浪中成日誤報。V4 加入訂單流確認：如果股價創新高同時 <strong>資金CMF &ge; +16 且持續攀升</strong>（主力真金白銀搶籌），唔會亂報假頂背馳嚇走你；只有<strong>訂單流同步轉弱</strong>先會確認 <strong>◆頂</strong>。</p>
             </div>
             <div class="p-3 border border-[var(--card-border)] rounded-sm space-y-1">
-              <div class="font-semibold text-[var(--foreground)]">防碰撞時序錨點（不連蜘蛛網）</div>
-              <p>100% 採用富途原生基礎函數定位波峰／波谷，並於繪圖前強制檢查錨點時序（<code>ST1 &lt; ED1 &lt; ST2 &lt; ED2</code>），徹底杜絕相鄰背馳虛線交錯亂連成蜘蛛網。底背馳青虛線可隨時透過面板 <code>SHOWBOT</code> 一鍵開關。</p>
+              <div class="font-semibold text-[var(--foreground)]">零未來函數原生虛線直連（全端穩定）</div>
+              <p>摒棄易報錯嘅巢狀 <code>BACKSET</code>，改以富途原生 <code>DRAWLINE</code> 直接由前波峰／波谷（<code>SIG_PK / SIG_TR</code>）連至確認背馳點（<code>PK_H / TR_L</code>），零未來函數漂移，電腦版同手機版均可穩定畫出每一段黃／青背馳虛線（底背馳虛線跟隨 <code>SHOWBOT</code> 開關）。</p>
             </div>
           </div>
         </article>
